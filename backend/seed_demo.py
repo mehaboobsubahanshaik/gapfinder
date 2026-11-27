@@ -70,14 +70,26 @@ async def ensure_demo(db: Session) -> User:
             log.info("Seeded %s (%d chunks, %d pages)", filename, chunk_count, page_count)
         docs = db.query(Document).filter(Document.user_id == user.id).all()
     elif vector_store.count(user.id) == 0:
-        # Embedding provider changed (collection is per provider) -> re-index the stored files.
+        # The vector index is empty although the demo documents exist: the embedding provider changed, or the
+        # server runs on a fresh disk (new container, no volume) with the accounts kept in an external database.
+        # Regenerate any missing sample file from the repository and re-index everything.
+        sources = {filename: source for filename, _doc_type, source in SAMPLES}
         for doc in docs:
             path = resolve_stored_path(doc.stored_path)
+            if not path.exists() and doc.filename in sources:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                if doc.filename.endswith(".pdf"):
+                    render_text_to_pdf(SAMPLE_DIR / sources[doc.filename], path)
+                else:
+                    shutil.copyfile(SAMPLE_DIR / sources[doc.filename], path)
+                doc.stored_path = to_stored_path(path)
             if path.exists():
                 chunk_count, page_count, sections = await index_document(path, doc.filename, doc.doc_type, doc.id, user.id, doc.subject)
                 doc.chunk_count, doc.page_count, doc.sections_json = chunk_count, page_count, sections_to_json(sections)
+            else:
+                log.warning("Demo document %s is missing on disk and cannot be regenerated", doc.filename)
         db.commit()
-        log.info("Re-indexed demo documents for embedding provider %s", settings.EMBEDDING_PROVIDER)
+        log.info("Re-indexed demo documents (provider %s)", settings.EMBEDDING_PROVIDER)
 
     from .topic_map import active_topics, build_topic_map, default_subject
 

@@ -32,7 +32,16 @@ export default function Login() {
     }
   }
 
-  const demoAccounts = config?.demo_accounts || [{ role: 'student', email: 'student@demo.com', password: 'demo123' }]
+  const demoAccounts = config?.demo_accounts || [
+    { role: 'student', email: 'student@demo.com', password: 'demo123' },
+    { role: 'teacher', email: 'teacher@demo.com', password: 'demo123' },
+    { role: 'parent', email: 'parent@demo.com', password: 'demo123' },
+  ]
+  const roleHelp = {
+    student: 'Upload material, take diagnostic quizzes, get a revision plan',
+    teacher: 'Create classes and see where the whole class struggles',
+    parent: "Follow a child's progress, read-only",
+  }
   const useDemo = (acct) => {
     setEmail(acct.email)
     setPassword(acct.password)
@@ -43,7 +52,7 @@ export default function Login() {
       <div className="w-full max-w-md">
         <div className="mb-6 flex flex-col items-center text-center">
           <Brand compact />
-          <p className="mt-3 text-sm text-slate-500">A study doctor: it tests you, finds what you don't know, and prescribes a revision plan.</p>
+          <p className="mt-3 text-sm text-slate-500">A study doctor for students, teachers and parents: it tests the student, finds what they don't know, and prescribes a revision plan.</p>
         </div>
         <form onSubmit={submit} className="card space-y-4">
           {config && config.llm_ready === false && (
@@ -74,11 +83,18 @@ export default function Login() {
             {busy && <Spinner />} Log in
           </button>
           <div>
-            <p className="mb-1 text-center text-xs text-slate-500">Demo accounts (password demo123)</p>
+            <p className="mb-1 text-center text-xs text-slate-500">Try a demo account (password demo123)</p>
             <div className="grid grid-cols-3 gap-2">
               {demoAccounts.map((a) => (
-                <button key={a.role} type="button" className="btn-secondary capitalize" onClick={() => useDemo(a)}>
-                  {a.role}
+                <button
+                  key={a.role}
+                  type="button"
+                  className="flex flex-col items-center rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm hover:bg-slate-50"
+                  onClick={() => useDemo(a)}
+                  title={roleHelp[a.role] || ''}
+                >
+                  <span className="font-medium capitalize text-slate-800">{a.role}</span>
+                  <span className="mt-0.5 text-[11px] leading-snug text-slate-500">{roleHelp[a.role] || ''}</span>
                 </button>
               ))}
             </div>
@@ -87,7 +103,8 @@ export default function Login() {
             New here?{' '}
             <Link className="font-medium text-indigo-600 hover:underline" to="/register">
               Create an account
-            </Link>
+            </Link>{' '}
+            as a student, teacher or parent.
           </p>
         </form>
       </div>
