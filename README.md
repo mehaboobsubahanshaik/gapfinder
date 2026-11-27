@@ -6,10 +6,14 @@ GapFinder is a full-stack, AI-powered **diagnostic study assistant**. Instead of
 
 | | |
 |---|---|
-| **Live app (frontend)** | `https://<your-project>.vercel.app` <- fill in after deploying |
-| **Backend API** | `https://<your-service>.up.railway.app` (docs at `/docs`) |
-| **Demo logins** (password `demo123`) | student `student@demo.com` (pre-loaded Biology materials) · teacher `teacher@demo.com` (class `BIO101` with the demo student) · parent `parent@demo.com` (linked to the demo student) |
-| **Sign-up** | Anyone can create an account; every user's uploads, quizzes and progress are stored separately |
+| **Live app** | <https://gapfinder-theta.vercel.app> |
+| **Backend API** | <https://web-production-27e6c805.up.railway.app> (interactive docs at `/docs`, status at `/health`) |
+| **Repository** | <https://github.com/mehaboobsubahanshaik/gapfinder> |
+| **Demo logins** (password `demo123`) | student `student@demo.com` (pre-loaded Biology materials), teacher `teacher@demo.com` (class `BIO101` with the demo student), parent `parent@demo.com` (linked to the demo student) |
+| **Sign-up** | Anyone can create a student, teacher or parent account; every user's uploads, quizzes and progress are stored separately |
+| **Demo walkthrough** | [DEMO_SCRIPT.md](DEMO_SCRIPT.md) - the order to show things in, with timings |
+
+**Hosting:** React frontend on Vercel, FastAPI backend on Railway, accounts and results in PostgreSQL on Neon, uploads and the vector index on a Railway volume.
 
 ---
 
@@ -130,7 +134,7 @@ intellina_assignment/
     ├── storage/               # runtime data: uploads/, chroma_db/, study_app.db (git-ignored)
     ├── .env.example           # all configuration keys
     ├── requirements.txt
-    ├── railway.json · nixpacks.toml · Procfile   # Railway (no Docker)
+    ├── railway.json, Procfile                # Railway start command and health check (no Docker)
     └── run_dev.ps1            # starts backend + frontend locally
 ```
 
@@ -231,7 +235,7 @@ With PostgreSQL only uploads and the ChromaDB index remain on the volume, and th
 
 1. Push this repository to GitHub.
 2. Railway -> **New Project -> Deploy from GitHub repo** -> pick the repo. In the service **Settings -> Root Directory** enter `gapfinder`. Railway then detects Python from `requirements.txt` and uses `railway.json` / `Procfile` for the start command.
-3. **Variables** (Settings -> Variables):
+3. **Variables** (Settings -> Variables; the Raw Editor accepts the whole `.env` file pasted at once, then click **Deploy** to apply the staged change):
    * `GEMINI_API_KEY` = your key, and optionally `GEMINI_API_KEYS_FALLBACK` = extra keys
    * `DATABASE_URL` = your PostgreSQL URL (omit to use SQLite on the volume)
    * `JWT_SECRET` = a long random string
@@ -243,10 +247,11 @@ With PostgreSQL only uploads and the ChromaDB index remain on the volume, and th
 
 ### Frontend on Vercel
 
-1. Vercel -> **Add New Project** -> import the same GitHub repo.
+1. Vercel -> **Add New Project** -> import the same GitHub repo. When Vercel lists two deployable directories, pick **frontend** (Vite); the FastAPI one belongs on Railway.
 2. **Root Directory**: `gapfinder/frontend`. Framework preset: **Vite** (build `npm run build`, output `dist`).
-3. **Environment variable**: `VITE_API_URL` = `https://<service>.up.railway.app` (no trailing slash).
-4. Deploy. Copy the Vercel URL into Railway's `FRONTEND_ORIGINS` and redeploy the backend once.
+3. **Settings -> Environment Variables**: add `VITE_API_URL` = the Railway URL, no trailing slash, as a plain (non-secret) variable, e.g. `https://web-production-27e6c805.up.railway.app`.
+4. **Redeploy** after adding or changing that variable. Vite bakes it in at build time; without it the login page posts to Vercel itself and shows "Request failed (405)".
+5. Copy the Vercel URL into Railway's `FRONTEND_ORIGINS` (any `*.vercel.app` origin is already allowed, so this matters mainly for a custom domain).
 
 
 ### Accounts: how everyone logs in with their own credentials
@@ -319,5 +324,6 @@ The problem statement lists these as future scalability; they are built and demo
 Try it with the demo accounts: log in as `teacher@demo.com` to see class `BIO101`, as `parent@demo.com` to see the demo student, and as `student@demo.com` to join classes, share a code and see reminders under Settings.
 
 Still out of scope: email delivery, password reset and full LTI 1.3 launch (the REST + API-key route is the integration path offered).
-#   g a p f i n d e r  
+#   g a p f i n d e r 
+ 
  
